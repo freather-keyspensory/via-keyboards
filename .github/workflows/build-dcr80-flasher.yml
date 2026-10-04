@@ -1,0 +1,25 @@
+name: Build DCR80 Windows flasher
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install packager
+        run: python -m pip install pyinstaller==6.16.0
+      - name: Validate bundled firmware
+        working-directory: tools/dcr80-flasher
+        run: python -c "import flash_dcr80; flash_dcr80.validate_firmware(); print('RP2040 firmware valid')"
+      - name: Build executable
+        working-directory: tools/dcr80-flasher
+        run: python -m PyInstaller --clean --noconfirm --onefile --console --name DCR80-VIA-Flasher --add-data "dcr80_via.uf2;." flash_dcr80.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DCR80-VIA-Flasher-Windows
+          path: tools/dcr80-flasher/dist/DCR80-VIA-Flasher.exe
